@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Club Membership Management System</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="style.css">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased flex flex-col min-h-screen">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container"></div>
+
+  <!-- ========================================== -->
+  <!-- 1. MANAGEMENT AUTHENTICATION MODAL / SCREEN -->
+  <!-- ========================================== -->
+  <div id="auth-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden border border-slate-100 transition-all">
+      <!-- Modal Header -->
+      <div class="bg-gradient-to-r from-indigo-600 to-indigo-800 p-6 text-white text-center relative">
+        <div class="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
+          <i data-lucide="shield-check" class="w-8 h-8 text-white"></i>
+        </div>
+        <h2 class="text-2xl font-bold tracking-tight">Staff Management Portal</h2>
+        <p class="text-indigo-200 text-xs mt-1">Authorized Library Administration Access Only</p>
+      </div>
+
+      <!-- Auth Tabs (OTP, Password, Email Sign Up) -->
+      <div class="flex border-b border-slate-200 bg-slate-50 text-xs sm:text-sm font-medium">
+        <button id="tab-btn-otp" onclick="switchAuthTab('otp')" class="flex-1 py-3 text-center text-indigo-600 border-b-2 border-indigo-600 font-semibold flex items-center justify-center gap-1">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> SMS/WA OTP
+        </button>
+        <button id="tab-btn-pwd" onclick="switchAuthTab('pwd')" class="flex-1 py-3 text-center text-slate-500 hover:text-slate-800 flex items-center justify-center gap-1">
+          <i data-lucide="key" class="w-3.5 h-3.5"></i> Password
+        </button>
+        <button id="tab-btn-signup" onclick="switchAuthTab('signup')" class="flex-1 py-3 text-center text-slate-500 hover:text-indigo-700 flex items-center justify-center gap-1 font-semibold text-emerald-700">
+          <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Sign Up (Email OTP)
+        </button>
+      </div>
+
+      <div class="p-6">
+        <!-- Tab 1: OTP Login (SMS + WhatsApp) -->
+        <div id="auth-tab-otp">
+          <p class="text-xs text-slate-500 mb-4">
+            Enter your registered management Phone or WhatsApp number. A 6-digit OTP will be dispatched to <b>both SMS and WhatsApp</b>.
+          </p>
+
+          <div id="otp-step-1">
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Phone / WhatsApp Number</label>
+            <div class="relative mb-4">
+              <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 text-sm font-semibold">+91</span>
+              <input type="tel" id="login-phone" placeholder="9876543210" value="9876543210" class="w-full pl-12 pr-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm font-medium">
+            </div>
+
+            <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 mb-4 text-xs text-indigo-900 flex items-start gap-2">
+              <i data-lucide="info" class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5"></i>
+              <div>
+                <span>Demo Admin Number: <b>9876543210</b></span><br>
+                <span>OTP will be generated and verified instantly.</span>
+              </div>
+            </div>
+
+            <button onclick="requestLoginOTP()" id="btn-request-otp" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+              <i data-lucide="send" class="w-4 h-4"></i> Send OTP to SMS & WhatsApp
+            </button>
+          </div>
+
+          <!-- Step 2: Enter OTP -->
+          <div id="otp-step-2" class="hidden">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 mb-4 text-xs text-emerald-900">
+              <div class="flex items-center gap-1.5 font-semibold text-emerald-700 mb-1">
+                <i data-lucide="check-circle" class="w-4 h-4"></i> OTP Dispatched to SMS & WhatsApp!
+              </div>
+              <p>Sent to <span id="otp-target-display" class="font-bold"></span></p>
+              <div id="otp-test-helper" class="mt-2 pt-2 border-t border-emerald-200 flex items-center justify-between">
+                <span>Simulated OTP Code: <b id="otp-code-preview" class="text-sm text-indigo-700 bg-white px-2 py-0.5 rounded border border-indigo-200"></b></span>
+                <a id="otp-wa-link" target="_blank" class="text-emerald-700 underline text-xs font-semibold flex items-center gap-1">
+                  <i data-lucide="message-square" class="w-3 h-3"></i> WhatsApp
+                </a>
+              </div>
+            </div>
+
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Enter 6-Digit OTP</label>
+            <input type="text" id="login-otp-code" maxlength="6" placeholder="123456" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-center text-lg font-bold tracking-widest mb-4">
+
+            <button onclick="verifyLoginOTP()" id="btn-verify-otp" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+              <i data-lucide="log-in" class="w-4 h-4"></i> Verify & Open Dashboard
+            </button>
+
+            <button onclick="backToOtpStep1()" class="w-full mt-2 text-xs text-slate-500 hover:text-slate-800 text-center py-1">
+              ← Change Phone Number
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Password Login -->
+        <div id="auth-tab-pwd" class="hidden">
+          <div class="mb-3">
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Email or Phone</label>
+            <input type="text" id="login-email" placeholder="admin@library.com or 9876543210" value="admin@library.com" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm">
+          </div>
+          <div class="mb-4">
+            <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Password</label>
+            <input type="password" id="login-password" placeholder="••••••••" value="admin123" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-sm">
+            <p class="text-[11px] text-slate-400 mt-1">Default demo password: <code>admin123</code></p>
+          </div>
+
+          <button onclick="loginWithPassword()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm">
+            <i data-lucide="lock" class="w-4 h-4"></i> Sign In to Dashboard
+          </button>
+        </div>
+        <!-- Tab 3: Sign Up via Email & OTP Verification -->
+        <div id="auth-tab-signup" class="hidden space-y-3">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 flex items-start gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5"></i>
+            <div>
+              <p class="font-bold">Create New Admin / Staff Account</p>
+              <p class="text-[11px] text-emerald-700 mt-0.5">Enter your official email. An OTP verification code will be sent to complete registration.</p>
+            </div>
+          </div>
+
+          <div id="signup-step-1" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Full Name *</label>
+              <input type="text" id="signup-name" placeholder="e.g. Ramesh Chandra" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-xs font-medium">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Role / Designation</label>
+                <select id="signup-role" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-xs bg-white">
+                  <option value="Library Manager">Library Manager</option>
+                  <option value="Librarian">Librarian</option>
+                  <option value="Reception Desk">Reception Desk</option>
+                  <option value="Administrator">Administrator</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Phone / WhatsApp</label>
+                <input type="tel" id="signup-phone" placeholder="9876543210" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-xs font-medium">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Work Email Address *</label>
+              <input type="email" id="signup-email" placeholder="staff@library.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-xs font-medium">
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Create Password *</label>
+              <input type="password" id="signup-password" placeholder="••••••••" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none text-xs font-medium">
+            </div>
+
+            <button onclick="requestSignupEmailOTP()" id="btn-signup-request-otp" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-xs">
+              <i data-lucide="mail" class="w-4 h-4"></i> Send Verification OTP to Email
+            </button>
+          </div>
+
+          <!-- Step 2: Verify Email OTP -->
+          <div id="signup-step-2" class="hidden space-y-3">
+            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-indigo-950">
+              <div class="flex items-center gap-1.5 font-bold text-indigo-700 mb-1">
+                <i data-lucide="mail-check" class="w-4 h-4"></i> Verification Code Sent to Email!
+              </div>
+              <p>Sent to <b id="signup-email-display"></b></p>
+              <div class="mt-2 pt-2 border-t border-indigo-200 flex items-center justify-between text-[11px]">
+                <span>Simulated Email OTP:</span>
+                <b id="signup-otp-preview" class="text-sm text-indigo-700 bg-white px-2 py-0.5 rounded border border-indigo-300 font-mono"></b>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Enter 6-Digit Email OTP</label>
+              <input type="text" id="signup-otp-input" maxlength="6" placeholder="123456" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none text-center text-lg font-bold tracking-widest">
+            </div>
+
+            <button onclick="verifySignupEmailOTP()" id="btn-signup-verify-otp" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-xs">
+              <i data-lucide="check-circle" class="w-4 h-4"></i> Verify Email & Complete Sign Up
+            </button>
+
+            <button onclick="backToSignupStep1()" class="w-full text-xs text-slate-500 hover:text-slate-800 text-center py-1">
+              ← Edit Details / Change Email
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 2. MAIN HEADER & NAVIGATION                -->
+  <!-- ========================================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        
+        <!-- Brand / Logo -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
+            <i data-lucide="book-open" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <h1 class="text-lg font-bold text-slate-900 leading-tight">Campus Club Membership Management System</h1>
+            <p class="text-xs text-slate-500 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+              Management Staff Portal
+            </p>
+          </div>
+        </div>
+
+        <!-- Quick KPI Badges -->
+        <div class="hidden md:flex items-center gap-3 text-xs">
+          <div class="bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-lg flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            <span>Available Seats: <b id="stat-avail-badge" class="text-slate-800">--</b></span>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg flex items-center gap-2 text-emerald-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span>Active Students: <b id="stat-active-badge">--</b></span>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg flex items-center gap-2 text-amber-800">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            <span>Due Today: <b id="stat-due-badge">--</b></span>
+          </div>
+        </div>
+
+        <!-- Right Side Actions & Profile -->
+        <div class="flex items-center gap-2">
+          <a href="/campus.html" class="bg-slate-100 hover:bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="users-round" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Campus Clubs</span>
+          </a>
+          <!-- WhatsApp Reminders Quick Action -->
+          <button onclick="switchTab('reminders')" class="relative bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="message-circle" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">WhatsApp Alerts</span>
+            <span id="badge-due-count" class="bg-white text-emerald-700 font-extrabold text-[10px] px-1.5 py-0.2 rounded-full hidden">0</span>
+          </button>
+
+          <!-- Add Student Button -->
+          <button onclick="openRegisterModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Register Student</span>
+          </button>
+
+          <!-- Admin Avatar & Logout -->
+          <div class="flex items-center pl-2 border-l border-slate-200 ml-1">
+            <div class="text-right hidden sm:block mr-2">
+              <p id="nav-admin-name" class="text-xs font-bold text-slate-800">Staff Admin</p>
+              <p id="nav-admin-role" class="text-[10px] text-slate-500">Super Admin</p>
+            </div>
+            <button onclick="logoutAdmin()" title="Logout" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 flex items-center justify-center transition">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Navigation Tabs Bar -->
+      <nav class="flex space-x-1 sm:space-x-4 border-t border-slate-100 overflow-x-auto py-2 text-xs font-medium">
+        <button onclick="switchTab('seats')" id="nav-tab-seats" class="nav-tab active-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 bg-indigo-50 text-indigo-700 font-bold whitespace-nowrap">
+          <i data-lucide="grid" class="w-3.5 h-3.5"></i> Visual Seat Grid
+        </button>
+        <button onclick="switchTab('students')" id="nav-tab-students" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-slate-600 hover:bg-slate-100 whitespace-nowrap">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i> Active Students & Dues
+        </button>
+        <button onclick="switchTab('staff')" id="nav-tab-staff" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-slate-600 hover:bg-slate-100 whitespace-nowrap">
+          <i data-lucide="briefcase" class="w-3.5 h-3.5"></i> Staff & Payroll
+        </button>
+        <button onclick="switchTab('expenses')" id="nav-tab-expenses" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-slate-600 hover:bg-slate-100 whitespace-nowrap">
+          <i data-lucide="receipt" class="w-3.5 h-3.5"></i> Expenses & Utilities
+        </button>
+        <button onclick="switchTab('reminders')" id="nav-tab-reminders" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-slate-600 hover:bg-slate-100 whitespace-nowrap">
+          <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> WhatsApp Due Reminders
+        </button>
+        <button onclick="scrollToHistorySection()" class="nav-tab px-3 py-1.5 rounded-lg flex items-center gap-1.5 text-slate-600 hover:bg-slate-100 whitespace-nowrap ml-auto">
+          <i data-lucide="history" class="w-3.5 h-3.5 text-amber-600"></i> Past Students / History Section
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ========================================== -->
+  <!-- 3. MAIN DASHBOARD CONTENT AREA             -->
+  <!-- ========================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- KPI Metric Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <!-- Total Seats -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Library Capacity</p>
+          <h3 id="kpi-total-seats" class="text-2xl font-black text-slate-800 mt-1">60</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5"><span id="kpi-occupancy" class="font-bold text-indigo-600">0%</span> Occupancy</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <i data-lucide="armchair" class="w-6 h-6"></i>
+        </div>
+      </div>
+
+      <!-- Available Seats (Gray Distinctive Metric) -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Available (Gray Seats)</p>
+          <h3 id="kpi-available-seats" class="text-2xl font-black text-slate-600 mt-1">0</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">Ready for instant booking</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center border-2 border-dashed border-slate-300">
+          <i data-lucide="check" class="w-6 h-6"></i>
+        </div>
+      </div>
+
+      <!-- Due Today / Overdue Alert -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-amber-700 uppercase tracking-wider">Due Today & Overdue</p>
+          <h3 id="kpi-due-students" class="text-2xl font-black text-amber-600 mt-1">0</h3>
+          <p class="text-[11px] text-amber-600/80 mt-0.5"><span id="kpi-overdue-count">0</span> Overdue Accounts</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <i data-lucide="alert-circle" class="w-6 h-6"></i>
+        </div>
+      </div>
+
+      <!-- Monthly Revenue Collected -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Current Month Fees</p>
+          <h3 id="kpi-monthly-rev" class="text-2xl font-black text-emerald-600 mt-1">₹0</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">Total collected this cycle</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <i data-lucide="indian-rupee" class="w-6 h-6"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SECTION A: VISUAL SEAT LAYOUT & VACANT HUB -->
+    <!-- ========================================== -->
+    <div id="section-seats" class="section-content space-y-5">
+
+      <!-- 1. DEDICATED VACANT SEATS ACCESS HUB (Alag se show hone ke liye) -->
+      <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-6 shadow-md border border-slate-800 relative overflow-hidden">
+        <div class="absolute -right-10 -bottom-10 w-44 h-44 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-white/10">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-slate-800 text-slate-200 flex items-center justify-center border-2 border-dashed border-slate-500 shadow-inner">
+              <i data-lucide="armchair" class="w-6 h-6 text-slate-300"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-bold tracking-tight text-white">Vacant / Available Seats Hub (Alag Se Show)</h3>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30" id="vacant-seats-counter-badge">0 Available</span>
+              </div>
+              <p class="text-xs text-slate-300 mt-0.5">
+                Mix-up avoid karne ke liye saare khali seats yahan alag se list hain. Kisi bhi Gray number par click karke direct seat assign karein!
+              </p>
+            </div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="filterSeatGrid('vacant')" class="px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/20 flex items-center gap-1.5 transition">
+              <i data-lucide="eye" class="w-3.5 h-3.5 text-emerald-400"></i> Show ONLY Vacant in Grid
+            </button>
+            <button onclick="bookFirstAvailableSeat()" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 transition">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> + Book Next Vacant Seat
+            </button>
+          </div>
+        </div>
+
+        <!-- Vacant Seats Quick Chips Container -->
+        <div class="pt-4">
+          <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            Available Seat Numbers (Click any number to book directly):
+          </p>
+          <div id="vacant-seats-chips" class="flex flex-wrap gap-2 max-h-36 overflow-y-auto pr-1">
+            <!-- Dynamically populated with gray chips like: [ #4 ] [ #8 ] [ #10 ] -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. MAIN SEAT GRID & VIEW FILTERS -->
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 space-y-4">
+        <!-- Grid Header & Filter Tabs -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="layout-grid" class="w-5 h-5 text-indigo-600"></i> Seat Layout Grid
+              <span id="active-filter-label" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">All 60 Seats</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Filter by status below to hide occupied clutter and see only what you need.
+            </p>
+          </div>
+
+          <!-- Dynamic Filter Buttons -->
+          <div class="flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+            <button id="btn-filter-all" onclick="filterSeatGrid('all')" class="seat-filter-btn px-3 py-1.5 rounded-lg bg-white text-indigo-700 shadow-xs font-bold">
+              All Seats (60)
+            </button>
+            <button id="btn-filter-vacant" onclick="filterSeatGrid('vacant')" class="seat-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+              Only Vacant (Gray) <span id="filter-count-vacant" class="text-[10px] ml-0.5 bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded-full">--</span>
+            </button>
+            <button id="btn-filter-paid" onclick="filterSeatGrid('paid')" class="seat-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              Paid
+            </button>
+            <button id="btn-filter-due" onclick="filterSeatGrid('due')" class="seat-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+              Due Today
+            </button>
+            <button id="btn-filter-overdue" onclick="filterSeatGrid('overdue')" class="seat-filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+              Overdue
+            </button>
+          </div>
+        </div>
+
+        <!-- The Seat Grid (Rendered dynamically) -->
+        <div id="seat-grid-container" class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-3 pt-2">
+          <!-- Dynamically filled with seats -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SECTION B: ACTIVE STUDENTS TABLE & DUES    -->
+    <!-- ========================================== -->
+    <div id="section-students" class="section-content space-y-4 hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <!-- Table Header & Filters -->
+        <div class="p-5 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/50">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="users" class="w-5 h-5 text-indigo-600"></i> Active Students List
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Manage fees, WhatsApp reminders, receipts, and mark exiting students.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Search Input -->
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+              <input type="text" id="student-search-input" oninput="loadStudents()" placeholder="Search name, phone, seat..." class="pl-9 pr-4 py-1.5 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none w-56">
+            </div>
+
+            <!-- Fee Status Filter -->
+            <select id="student-fee-filter" onchange="loadStudents()" class="py-1.5 px-3 rounded-xl border border-slate-300 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white font-medium">
+              <option value="all">All Fee Status</option>
+              <option value="Paid">Paid</option>
+              <option value="Due Today">Due Today</option>
+              <option value="Overdue">Overdue</option>
+            </select>
+
+            <button onclick="openRegisterModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 shadow-sm transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Student
+            </button>
+          </div>
+        </div>
+
+        <!-- Table View -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-600 uppercase font-bold text-[11px] tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">Seat</th>
+                <th class="py-3 px-4">Student Details</th>
+                <th class="py-3 px-4">Shift & Timing</th>
+                <th class="py-3 px-4">Monthly Fee</th>
+                <th class="py-3 px-4">Next Due Date</th>
+                <th class="py-3 px-4">Fee Status</th>
+                <th class="py-3 px-4">Security Deposit</th>
+                <th class="py-3 px-4 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="active-students-tbody" class="divide-y divide-slate-100 font-medium text-slate-700">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SECTION C: STAFF & PAYROLL                -->
+    <!-- ========================================== -->
+    <div id="section-staff" class="section-content space-y-4 hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+        
+        <!-- Header & Month/Year Dynamic Filter -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="briefcase" class="w-5 h-5 text-indigo-600"></i> Management Staff & Payroll
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Track librarian, manager, guard salaries and monthly payroll clearance.</p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- Dynamic Month / Year Filter -->
+            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <select id="staff-month-select" onchange="loadStaffPayroll()" class="bg-white border-0 py-1 px-2.5 rounded-lg text-xs font-semibold focus:outline-none shadow-xs">
+                <option value="1">January</option>
+                <option value="2">February</option>
+                <option value="3">March</option>
+                <option value="4">April</option>
+                <option value="5">May</option>
+                <option value="6">June</option>
+                <option value="7">July</option>
+                <option value="8">August</option>
+                <option value="9">September</option>
+                <option value="10">October</option>
+                <option value="11">November</option>
+                <option value="12">December</option>
+              </select>
+              <select id="staff-year-select" onchange="loadStaffPayroll()" class="bg-white border-0 py-1 px-2.5 rounded-lg text-xs font-semibold focus:outline-none shadow-xs">
+                <option value="2025">2025</option>
+                <option value="2026" selected>2026</option>
+                <option value="2027">2027</option>
+              </select>
+            </div>
+
+            <button onclick="openAddStaffModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 shadow-sm transition">
+              <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Add Staff
+            </button>
+          </div>
+        </div>
+
+        <!-- Payroll Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <span class="text-xs text-slate-500 font-semibold">Total Staff Count</span>
+            <h4 id="payroll-staff-count" class="text-xl font-bold text-slate-800 mt-0.5">0</h4>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+            <span class="text-xs text-emerald-700 font-semibold">Total Salary Paid</span>
+            <h4 id="payroll-salary-paid" class="text-xl font-bold text-emerald-700 mt-0.5">₹0</h4>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+            <span class="text-xs text-amber-700 font-semibold">Pending Salary Payout</span>
+            <h4 id="payroll-salary-pending" class="text-xl font-bold text-amber-700 mt-0.5">₹0</h4>
+          </div>
+        </div>
+
+        <!-- Staff Table -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-600 uppercase font-bold text-[11px] tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">Staff Member</th>
+                <th class="py-3 px-4">Role & Designation</th>
+                <th class="py-3 px-4">Contact Phone</th>
+                <th class="py-3 px-4">Monthly Salary</th>
+                <th class="py-3 px-4">Payout Status</th>
+                <th class="py-3 px-4">Payment Date</th>
+                <th class="py-3 px-4 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="staff-tbody" class="divide-y divide-slate-100 font-medium">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SECTION D: EXPENSES & UTILITIES TRACKING   -->
+    <!-- ========================================== -->
+    <div id="section-expenses" class="section-content space-y-4 hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+        
+        <!-- Header & Month/Year Selector -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="receipt" class="w-5 h-5 text-indigo-600"></i> Expenses, Utilities & Profit Calculation
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">WiFi, Water, Subscriptions, Electricity, Rent, Inventory & Automated Net Profit.</p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <!-- Dynamic Month / Year Filter -->
+            <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <select id="expense-month-select" onchange="loadExpensesAndSummary()" class="bg-white border-0 py-1 px-2.5 rounded-lg text-xs font-semibold focus:outline-none shadow-xs">
+                <option value="1">January</option>
+                <option value="2">February</option>
+                <option value="3">March</option>
+                <option value="4">April</option>
+                <option value="5">May</option>
+                <option value="6">June</option>
+                <option value="7">July</option>
+                <option value="8">August</option>
+                <option value="9">September</option>
+                <option value="10">October</option>
+                <option value="11">November</option>
+                <option value="12">December</option>
+              </select>
+              <select id="expense-year-select" onchange="loadExpensesAndSummary()" class="bg-white border-0 py-1 px-2.5 rounded-lg text-xs font-semibold focus:outline-none shadow-xs">
+                <option value="2025">2025</option>
+                <option value="2026" selected>2026</option>
+                <option value="2027">2027</option>
+              </select>
+            </div>
+
+            <button onclick="openAddExpenseModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 shadow-sm transition">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Record Expense
+            </button>
+          </div>
+        </div>
+
+        <!-- Automated Profit & Loss Calculation Overview Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Student Fees Collected -->
+          <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4">
+            <span class="text-xs font-bold text-emerald-800 uppercase tracking-wider">Student Fees Revenue</span>
+            <h3 id="calc-fees-collected" class="text-2xl font-black text-emerald-700 mt-1">₹0</h3>
+            <p class="text-[11px] text-emerald-600 mt-0.5">Total collected this month</p>
+          </div>
+
+          <!-- Utility Expenses -->
+          <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-4">
+            <span class="text-xs font-bold text-blue-800 uppercase tracking-wider">Utility & Facility Bills</span>
+            <h3 id="calc-utilities-total" class="text-2xl font-black text-blue-700 mt-1">₹0</h3>
+            <p class="text-[11px] text-blue-600 mt-0.5">WiFi, Water, Rent, Electricity, etc.</p>
+          </div>
+
+          <!-- Staff Salaries -->
+          <div class="bg-purple-50/80 border border-purple-200 rounded-2xl p-4">
+            <span class="text-xs font-bold text-purple-800 uppercase tracking-wider">Staff Payroll Payout</span>
+            <h3 id="calc-payroll-total" class="text-2xl font-black text-purple-700 mt-1">₹0</h3>
+            <p class="text-[11px] text-purple-600 mt-0.5">Librarian, guards, helpers</p>
+          </div>
+
+          <!-- Net Profit / Loss -->
+          <div id="calc-profit-box" class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4">
+            <span class="text-xs font-bold text-indigo-900 uppercase tracking-wider">Net Monthly Profit</span>
+            <h3 id="calc-net-profit" class="text-2xl font-black text-indigo-700 mt-1">₹0</h3>
+            <p id="calc-profit-subtitle" class="text-[11px] text-indigo-600 mt-0.5">Revenue minus total overheads</p>
+          </div>
+        </div>
+
+        <!-- Expense Category Breakdown Badges -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-2">
+          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+            <p class="text-[11px] text-slate-500 font-semibold flex items-center gap-1"><i data-lucide="wifi" class="w-3.5 h-3.5 text-blue-500"></i> WiFi / Internet</p>
+            <p id="cat-wifi" class="text-sm font-bold text-slate-800 mt-1">₹0</p>
+          </div>
+          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+            <p class="text-[11px] text-slate-500 font-semibold flex items-center gap-1"><i data-lucide="droplet" class="w-3.5 h-3.5 text-cyan-500"></i> Water Supply</p>
+            <p id="cat-water" class="text-sm font-bold text-slate-800 mt-1">₹0</p>
+          </div>
+          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+            <p class="text-[11px] text-slate-500 font-semibold flex items-center gap-1"><i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i> Electricity & AC</p>
+            <p id="cat-electricity" class="text-sm font-bold text-slate-800 mt-1">₹0</p>
+          </div>
+          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+            <p class="text-[11px] text-slate-500 font-semibold flex items-center gap-1"><i data-lucide="home" class="w-3.5 h-3.5 text-rose-500"></i> Library Rent</p>
+            <p id="cat-rent" class="text-sm font-bold text-slate-800 mt-1">₹0</p>
+          </div>
+          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+            <p class="text-[11px] text-slate-500 font-semibold flex items-center gap-1"><i data-lucide="newspaper" class="w-3.5 h-3.5 text-purple-500"></i> Subscriptions</p>
+            <p id="cat-subscriptions" class="text-sm font-bold text-slate-800 mt-1">₹0</p>
+          </div>
+          <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+            <p class="text-[11px] text-slate-500 font-semibold flex items-center gap-1"><i data-lucide="package" class="w-3.5 h-3.5 text-emerald-500"></i> Inventory/Supplies</p>
+            <p id="cat-inventory" class="text-sm font-bold text-slate-800 mt-1">₹0</p>
+          </div>
+        </div>
+
+        <!-- Expenses Itemized Table -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-600 uppercase font-bold text-[11px] tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">Date</th>
+                <th class="py-3 px-4">Category</th>
+                <th class="py-3 px-4">Title / Particulars</th>
+                <th class="py-3 px-4">Paid To</th>
+                <th class="py-3 px-4">Payment Mode</th>
+                <th class="py-3 px-4">Amount</th>
+                <th class="py-3 px-4 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="expenses-tbody" class="divide-y divide-slate-100 font-medium">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SECTION E: WHATSAPP FEE DUE REMINDERS      -->
+    <!-- ========================================== -->
+    <div id="section-reminders" class="section-content space-y-4 hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-6">
+        
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="message-square" class="w-5 h-5 text-emerald-600"></i> Automated WhatsApp Due Date Reminders
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Automated message sent to student: <i>"Aaj aapka due date hai please submit your fees as soon as possible"</i>
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="triggerMassDueReminders()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm transition">
+              <i data-lucide="send" class="w-4 h-4"></i> Send WhatsApp to All Due Students
+            </button>
+          </div>
+        </div>
+
+        <!-- Automated Reminder Engine Status Banner -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="check-check" class="w-5 h-5"></i>
+          </div>
+          <div class="text-xs">
+            <h4 class="font-bold text-emerald-900">Background Reminder Service Active</h4>
+            <p class="text-emerald-700 mt-0.5">
+              The backend automatically scans student cycles daily. Students with due dates matching today receive personalized WhatsApp & SMS alerts with seat number and payment instructions.
+            </p>
+          </div>
+        </div>
+
+        <!-- Due Students Queue -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Students Due for Fee Submission Today / Overdue</h3>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-600 uppercase font-bold text-[11px] tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="py-3 px-4">Seat #</th>
+                  <th class="py-3 px-4">Student Name</th>
+                  <th class="py-3 px-4">WhatsApp Contact</th>
+                  <th class="py-3 px-4">Due Date</th>
+                  <th class="py-3 px-4">Amount Due</th>
+                  <th class="py-3 px-4">Today's Auto-Alert Status</th>
+                  <th class="py-3 px-4 text-center">Instant Action</th>
+                </tr>
+              </thead>
+              <tbody id="due-students-tbody" class="divide-y divide-slate-100 font-medium">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Recent Notification Dispatch Logs -->
+        <div class="space-y-3 pt-4 border-t border-slate-100">
+          <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Recent WhatsApp & SMS Delivery Logs</h3>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-600 uppercase font-bold text-[11px] tracking-wider border-b border-slate-200">
+                <tr>
+                  <th class="py-2 px-3">Time</th>
+                  <th class="py-2 px-3">Recipient</th>
+                  <th class="py-2 px-3">Phone</th>
+                  <th class="py-2 px-3">Channel</th>
+                  <th class="py-2 px-3">Message Type</th>
+                  <th class="py-2 px-3">Message Snippet</th>
+                  <th class="py-2 px-3">Status</th>
+                </tr>
+              </thead>
+              <tbody id="logs-tbody" class="divide-y divide-slate-100 text-[11px]">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ======================================================= -->
+    <!-- SECTION F: PAST STUDENTS & EXIT HISTORY (LOCATED AT THE BOTTOM) -->
+    <!-- As requested: "aur jo left kiye hai uska ek alag section hona chahiye last mein... aur history ka section niche hona chahiye" -->
+    <!-- ======================================================= -->
+    <div id="section-history-bottom" class="mt-12 pt-8 border-t-2 border-slate-200">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        
+        <!-- Header -->
+        <div class="p-6 bg-slate-900 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center border border-amber-500/30">
+              <i data-lucide="archive" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold flex items-center gap-2">
+                Past Students & Exit History Archive
+                <span id="past-students-counter" class="bg-white/10 text-amber-300 text-xs px-2 py-0.5 rounded-full font-semibold">0</span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Archived records of students who have left the library. Seats were auto-freed and marked Gray (Available). Lifetime records and deposits preserved.
+              </p>
+            </div>
+          </div>
+
+          <!-- Search in History -->
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+            <input type="text" id="history-search-input" oninput="loadHistoryStudents()" placeholder="Search past students, exit reasons..." class="pl-9 pr-4 py-2 rounded-xl bg-slate-800 text-white placeholder-slate-400 border border-slate-700 text-xs focus:ring-2 focus:ring-amber-500 focus:outline-none w-64">
+          </div>
+        </div>
+
+        <!-- Past Students Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-600 uppercase font-bold text-[11px] tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">Student Name</th>
+                <th class="py-3 px-4">Contact Phone</th>
+                <th class="py-3 px-4">Joining Date</th>
+                <th class="py-3 px-4">Exit / Left Date</th>
+                <th class="py-3 px-4">Reason for Leaving</th>
+                <th class="py-3 px-4">Security Deposit Status</th>
+                <th class="py-3 px-4">Lifetime Fees Paid</th>
+                <th class="py-3 px-4 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="history-students-tbody" class="divide-y divide-slate-100 font-medium text-slate-700">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ======================================================= -->
+    <!-- SECTION G: EDIT & DELETE AUDIT HISTORY (SABSE NICHE)    -->
+    <!-- As requested: "mai jitna bhi delete karta hu ya edit     -->
+    <!-- karta hu wo history mein sab dikhe aur save ho jaye...  -->
+    <!-- ek alag sa section rhe sabse niche past student ke niche"-->
+    <!-- ======================================================= -->
+    <div id="section-audit-logs-bottom" class="mt-8 pt-6 border-t-2 border-slate-200">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        
+        <!-- Header -->
+        <div class="p-6 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center border border-indigo-500/30">
+              <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-lg font-bold">Edit & Delete Activity History Log</h2>
+                <span id="audit-logs-counter" class="bg-white/10 text-indigo-300 text-xs px-2.5 py-0.5 rounded-full font-bold">0 Records</span>
+              </div>
+              <p class="text-xs text-slate-300 mt-0.5">
+                Permanently saved log of all student updates, seat modifications, mistake corrections, and deleted entries.
+              </p>
+            </div>
+          </div>
+
+          <!-- Controls: Filter & Search -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5"></i>
+              <input type="text" id="audit-search-input" oninput="loadAuditLogs()" placeholder="Search student, seat, changes..." class="pl-8 pr-3 py-1.5 rounded-xl bg-slate-800 text-white placeholder-slate-400 border border-slate-700 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none w-56">
+            </div>
+
+            <!-- Filter Type -->
+            <select id="audit-filter-type" onchange="loadAuditLogs()" class="py-1.5 px-3 rounded-xl bg-slate-800 text-white border border-slate-700 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none font-semibold">
+              <option value="all">All Activities</option>
+              <option value="EDIT">✏️ Edits Only</option>
+              <option value="DELETE">🗑️ Deletions Only</option>
+              <option value="LEFT">🚪 Left Students</option>
+              <option value="REGISTER">➕ New Registrations</option>
+            </select>
+
+            <button onclick="clearAuditLogsPrompt()" class="p-1.5 rounded-xl bg-white/10 hover:bg-rose-900/50 text-slate-300 hover:text-rose-200 text-xs transition" title="Clear Old Logs">
+              <i data-lucide="trash" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Audit Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-600 uppercase font-bold text-[11px] tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-3 px-4">Date & Time</th>
+                <th class="py-3 px-4">Action Type</th>
+                <th class="py-3 px-4">Student & Seat</th>
+                <th class="py-3 px-4">Modifications / Log Details</th>
+                <th class="py-3 px-4">Performed By</th>
+                <th class="py-3 px-4 text-center">Quick Action</th>
+              </tr>
+            </thead>
+            <tbody id="audit-logs-tbody" class="divide-y divide-slate-100 font-medium text-slate-700">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ========================================== -->
+  <!-- MODALS SECTION                             -->
+  <!-- ========================================== -->
+
+  <!-- Modal 1: Register New Student -->
+  <div id="modal-register" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-slate-100">
+      <div class="bg-indigo-600 p-5 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-5 h-5"></i> Register Student to Seat
+        </h3>
+        <button onclick="closeModal('modal-register')" class="text-white/80 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-register-student" onsubmit="submitStudentRegistration(event)" class="p-6 space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Student Full Name *</label>
+            <input type="text" name="name" required placeholder="e.g. Rahul Sharma" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Assigned Seat Number *</label>
+            <input type="number" id="reg-seat-input" name="seat_number" min="1" max="60" required placeholder="1 to 60" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none font-bold text-indigo-700">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">WhatsApp Number *</label>
+            <input type="tel" name="whatsapp" required placeholder="10-digit WhatsApp number" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Phone Number (Calling)</label>
+            <input type="tel" name="phone" placeholder="Same as WhatsApp if blank" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Shift / Slot</label>
+            <select name="shift" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+              <option value="Full Day">Full Day (24h/Flexible)</option>
+              <option value="Morning (6 AM - 2 PM)">Morning (6 AM - 2 PM)</option>
+              <option value="Evening (2 PM - 10 PM)">Evening (2 PM - 10 PM)</option>
+              <option value="Night (10 PM - 6 AM)">Night (10 PM - 6 AM)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Monthly Fee (₹) *</label>
+            <input type="number" name="monthly_fee" value="800" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none font-bold">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Next Fee Due Date *</label>
+            <input type="date" id="reg-due-date" name="next_due_date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Security Deposit Checkbox -->
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex items-center justify-between">
+          <div>
+            <span class="font-bold text-slate-800">Security Deposit Paid?</span>
+            <p class="text-[11px] text-slate-500">Refundable security fee on seat exit</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="reg-sec-paid" name="security_fee_paid" class="w-4 h-4 text-indigo-600 rounded">
+            <input type="number" name="security_fee_amount" value="500" placeholder="Amount (₹)" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs">
+          </div>
+        </div>
+
+        <!-- Immediate Payment Collection -->
+        <div class="bg-indigo-50/70 p-3 rounded-xl border border-indigo-100 flex items-center justify-between">
+          <div>
+            <span class="font-bold text-indigo-900">Initial Fee Payment Now?</span>
+            <p class="text-[11px] text-indigo-700">Creates instant fee receipt</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="number" name="initial_payment_amount" placeholder="Amount (e.g. 800)" class="w-28 px-2 py-1 rounded-lg border border-indigo-300 text-xs font-bold bg-white">
+            <select name="payment_mode" class="px-2 py-1 rounded-lg border border-indigo-300 text-xs bg-white">
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="Card">Card</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Notes / Locker Info</label>
+          <input type="text" name="notes" placeholder="e.g. Locker #12, preparing for CA exam" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-register')" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-sm">Confirm Registration</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Mark Student as Left (Archive to Bottom History) -->
+  <div id="modal-mark-left" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full border border-slate-100 overflow-hidden">
+      <div class="bg-rose-600 p-4 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm flex items-center gap-2">
+          <i data-lucide="user-x" class="w-4 h-4"></i> Mark Student as Left / Free Seat
+        </h3>
+        <button onclick="closeModal('modal-mark-left')" class="text-white/80 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="form-mark-left" onsubmit="submitMarkLeft(event)" class="p-5 space-y-4 text-xs">
+        <input type="hidden" id="left-student-id">
+        
+        <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-rose-900">
+          <p class="font-bold" id="left-student-name">Student Name</p>
+          <p class="text-[11px] mt-0.5">Current Seat: <b id="left-student-seat">#</b> will be freed and made <b>Gray (Available)</b> immediately. Data will be saved in the Past Students History section below.</p>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Exit / Leaving Date *</label>
+          <input type="date" id="left-date-input" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-rose-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Reason for Leaving *</label>
+          <input type="text" id="left-reason-input" required placeholder="e.g. Exam completed, relocated to new city, job placement" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-rose-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Security Deposit Clearance Notes</label>
+          <input type="text" id="left-notes-input" placeholder="e.g. ₹500 security deposit refunded via UPI, no pending dues" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-rose-500 focus:outline-none">
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-mark-left')" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-sm">Mark as Left & Free Seat</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Fee Payment / Student Ledger -->
+  <div id="modal-ledger" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-slate-100">
+      <div class="bg-indigo-600 p-5 text-white flex items-center justify-between">
+        <div>
+          <h3 id="ledger-student-title" class="font-bold text-base">Student Fee Ledger</h3>
+          <p id="ledger-student-subtitle" class="text-xs text-indigo-200 mt-0.5">Seat # • Contact</p>
+        </div>
+        <button onclick="closeModal('modal-ledger')" class="text-white/80 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-6 text-xs">
+        
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-3 gap-3">
+          <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
+            <span class="text-emerald-700 font-semibold text-[11px]">Total Paid So Far</span>
+            <h4 id="ledger-total-paid" class="text-lg font-bold text-emerald-800 mt-0.5">₹0</h4>
+          </div>
+          <div class="p-3 bg-indigo-50 border border-indigo-200 rounded-xl">
+            <span class="text-indigo-700 font-semibold text-[11px]">Monthly Fee Amount</span>
+            <h4 id="ledger-monthly-fee" class="text-lg font-bold text-indigo-800 mt-0.5">₹0</h4>
+          </div>
+          <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl">
+            <span class="text-amber-700 font-semibold text-[11px]">Next Due Date</span>
+            <h4 id="ledger-due-date" class="text-lg font-bold text-amber-800 mt-0.5">--</h4>
+          </div>
+        </div>
+
+        <!-- Add Payment Form -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <h4 class="font-bold text-slate-800 mb-3 flex items-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-600"></i> Record New Fee Payment
+          </h4>
+          <form id="form-add-payment" onsubmit="submitPayment(event)" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input type="hidden" id="pay-student-id">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Amount (₹) *</label>
+              <input type="number" id="pay-amount-input" required class="w-full px-3 py-1.5 rounded-lg border border-slate-300 font-bold text-emerald-700">
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Payment Mode</label>
+              <select id="pay-mode-input" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white">
+                <option value="UPI">UPI (GPay/PhonePe)</option>
+                <option value="Cash">Cash</option>
+                <option value="Card">Card</option>
+                <option value="Net Banking">Net Banking</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">For Cycle Month</label>
+              <select id="pay-month-input" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white">
+                <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
+                <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
+                <option value="7">Jul</option><option value="8">Aug</option><option value="9">Sep</option>
+                <option value="10">Oct</option><option value="11">Nov</option><option value="12">Dec</option>
+              </select>
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 rounded-lg transition shadow-xs">
+                Save & Receipt
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Payment History Table -->
+        <div>
+          <h4 class="font-bold text-slate-800 mb-2">Payment Transaction History</h4>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-600 uppercase font-bold text-[10px]">
+                <tr>
+                  <th class="py-2 px-3">Receipt #</th>
+                  <th class="py-2 px-3">Date</th>
+                  <th class="py-2 px-3">Cycle</th>
+                  <th class="py-2 px-3">Mode</th>
+                  <th class="py-2 px-3">Amount</th>
+                  <th class="py-2 px-3">Remarks</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-history-tbody" class="divide-y divide-slate-100">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Record Expense -->
+  <div id="modal-expense" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full border border-slate-100 overflow-hidden">
+      <div class="bg-indigo-600 p-4 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm flex items-center gap-2">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i> Record Expense / Utility Bill
+        </h3>
+        <button onclick="closeModal('modal-expense')" class="text-white/80 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="form-expense" onsubmit="submitExpense(event)" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Expense Category *</label>
+          <select name="category" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+            <option value="WiFi">WiFi & Leased Line</option>
+            <option value="Water">Water Supply & Cans</option>
+            <option value="Electricity">Electricity & AC Bill</option>
+            <option value="Rent">Library Premises Rent</option>
+            <option value="Subscriptions">Newspaper & Magazines</option>
+            <option value="Inventory">Inventory & Cleaning Supplies</option>
+            <option value="Other">Other Miscellaneous</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Title / Description *</label>
+          <input type="text" name="title" required placeholder="e.g. Airtel 300Mbps Fiber Bill" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Amount (₹) *</label>
+            <input type="number" name="amount" required placeholder="2399" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Expense Date</label>
+            <input type="date" id="exp-date-input" name="expense_date" required class="w-full px-3 py-2 rounded-xl border border-slate-300">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Paid To Vendor</label>
+            <input type="text" name="paid_to" placeholder="e.g. Airtel Ltd, Sunil Landlord" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Payment Mode</label>
+            <select name="payment_mode" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option value="UPI">UPI</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Cash">Cash</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-expense')" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-sm">Save Expense</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 5: Add Staff Member -->
+  <div id="modal-staff" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full border border-slate-100 overflow-hidden">
+      <div class="bg-indigo-600 p-4 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-4 h-4"></i> Add Management Staff
+        </h3>
+        <button onclick="closeModal('modal-staff')" class="text-white/80 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="form-staff" onsubmit="submitStaff(event)" class="p-5 space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Staff Member Name *</label>
+          <input type="text" name="name" required placeholder="e.g. Suresh Kumar" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Role / Designation *</label>
+            <input type="text" name="role" required placeholder="e.g. Librarian, Security Guard" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Phone Number</label>
+            <input type="tel" name="phone" required placeholder="10-digit number" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Monthly Salary (₹) *</label>
+            <input type="number" name="salary_amount" required placeholder="15000" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Joining Date</label>
+            <input type="date" id="staff-joining-date" name="joining_date" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-staff')" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-sm">Save Staff</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  
+  <!-- ========================================== -->
+  <!-- MODAL: EDIT STUDENT DETAILS               -->
+  <!-- ========================================== -->
+  <div id="modal-edit-student" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-slate-100">
+      <div class="bg-blue-600 p-5 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base flex items-center gap-2">
+            <i data-lucide="edit-3" class="w-5 h-5"></i> Edit Student Details
+          </h3>
+          <p class="text-xs text-blue-100 mt-0.5">Galti se wrong details fill ho gayi ho to yahan modify karein</p>
+        </div>
+        <button onclick="closeModal('modal-edit-student')" class="text-white/80 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-edit-student" onsubmit="submitEditStudent(event)" class="p-6 space-y-4 text-xs">
+        <input type="hidden" id="edit-student-id">
+        <input type="hidden" id="edit-original-seat">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Student Full Name *</label>
+            <input type="text" id="edit-student-name" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none font-semibold">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Assigned Seat Number *</label>
+            <input type="number" id="edit-student-seat" min="1" max="60" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none font-bold text-blue-700">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">WhatsApp Number *</label>
+            <input type="tel" id="edit-student-whatsapp" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Phone Number (Calling)</label>
+            <input type="tel" id="edit-student-phone" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Shift / Slot</label>
+            <select id="edit-student-shift" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white">
+              <option value="Full Day">Full Day (24h/Flexible)</option>
+              <option value="Morning (6 AM - 2 PM)">Morning (6 AM - 2 PM)</option>
+              <option value="Evening (2 PM - 10 PM)">Evening (2 PM - 10 PM)</option>
+              <option value="Night (10 PM - 6 AM)">Night (10 PM - 6 AM)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Monthly Fee (₹) *</label>
+            <input type="number" id="edit-student-monthly-fee" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none font-bold">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Next Fee Due Date *</label>
+            <input type="date" id="edit-student-due-date" required class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          </div>
+        </div>
+
+        <!-- Security Deposit Checkbox -->
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex items-center justify-between">
+          <div>
+            <span class="font-bold text-slate-800">Security Deposit Status</span>
+            <p class="text-[11px] text-slate-500">Refundable deposit amount</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="edit-student-sec-paid" class="w-4 h-4 text-blue-600 rounded">
+            <input type="number" id="edit-student-sec-amount" placeholder="Amount (₹)" class="w-24 px-2 py-1 rounded-lg border border-slate-300 text-xs">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Notes / Locker Info</label>
+          <input type="text" id="edit-student-notes" placeholder="e.g. Locker #12, preparing for CA exam" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+          <button type="button" onclick="triggerDeleteFromEditModal()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> Delete Student
+          </button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal('modal-edit-student')" class="px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-100 font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm flex items-center gap-1.5">
+              <i data-lucide="check" class="w-4 h-4"></i> Save Changes
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<!-- Modal 6: WhatsApp Message Preview / Click-to-Send -->
+  <div id="modal-wa-preview" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full border border-slate-100 overflow-hidden">
+      <div class="bg-emerald-600 p-4 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm flex items-center gap-2">
+          <i data-lucide="message-square" class="w-4 h-4"></i> WhatsApp Due Date Reminder
+        </h3>
+        <button onclick="closeModal('modal-wa-preview')" class="text-white/80 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 text-xs">
+        <div class="bg-slate-100 p-3 rounded-xl border border-slate-200">
+          <p class="text-slate-500 font-medium">Recipient:</p>
+          <p id="wa-preview-recipient" class="font-bold text-slate-800 text-sm">Student Name (+91 9876543210)</p>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Message Body (Dispatched via WhatsApp & SMS):</label>
+          <div id="wa-preview-text" class="p-3 bg-emerald-50 text-emerald-950 rounded-xl border border-emerald-200 whitespace-pre-wrap font-mono text-[11px] leading-relaxed">
+            <!-- Formatted message -->
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <a id="wa-preview-open-link" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-center flex items-center justify-center gap-2 shadow-sm transition">
+            <i data-lucide="external-link" class="w-4 h-4"></i> Open in WhatsApp Web / App
+          </a>
+          <button onclick="closeModal('modal-wa-preview')" class="px-4 py-2.5 rounded-xl border border-slate-300 font-semibold hover:bg-slate-50">
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="app.js"></script>
+</body>
+</html>

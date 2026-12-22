@@ -1,0 +1,151 @@
+/* Custom styling & design polish for Campus Club Membership Management System */
+:root {
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --seat-avail: #f1f5f9;
+  --seat-avail-border: #cbd5e1;
+  --seat-paid: #10b981;
+  --seat-due: #f59e0b;
+  --seat-overdue: #ef4444;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: #f8fafc;
+  color: #1e293b;
+  min-height: 100vh;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Glassmorphism elements */
+.glass-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
+
+/* Available seats highlighted distinctly in Gray */
+.seat-available {
+  background-color: #f1f5f9 !important;
+  color: #64748b !important;
+  border: 2px dashed #cbd5e1 !important;
+  transition: all 0.2s ease-in-out;
+}
+.seat-available:hover {
+  background-color: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+  color: #334155 !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+/* Booked & Paid Seat */
+.seat-paid {
+  background-color: #ecfdf5 !important;
+  color: #065f46 !important;
+  border: 2px solid #10b981 !important;
+}
+.seat-paid:hover {
+  background-color: #d1fae5 !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.2);
+}
+
+/* Booked & Due Today */
+.seat-due-today {
+  background-color: #fffbeb !important;
+  color: #92400e !important;
+  border: 2px solid #f59e0b !important;
+  animation: pulse-border 2s infinite;
+}
+.seat-due-today:hover {
+  background-color: #fef3c7 !important;
+  transform: translateY(-2px);
+}
+
+/* Booked & Overdue */
+.seat-overdue {
+  background-color: #fef2f2 !important;
+  color: #991b1b !important;
+  border: 2px solid #ef4444 !important;
+}
+.seat-overdue:hover {
+  background-color: #fee2e2 !important;
+  transform: translateY(-2px);
+}
+
+@keyframes pulse-border {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.2);
+  }
+}
+
+/* Toast Notifications */
+#toast-container {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.toast-msg {
+  pointer-events: auto;
+  animation: slideInRight 0.3s ease-out forwards;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* Printable fee receipt */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-receipt, #printable-receipt * {
+    visibility: visible;
+  }
+  #printable-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+  }
+}
+50% {
+    box-shadow: 0 0 25px rgba(99, 102, 241, 0.7), 0 0 45px rgba(168, 85, 247, 0.4);
+  }
+
+
+  
+
+  
+
